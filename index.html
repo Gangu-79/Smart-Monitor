@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f8f6">
+    <meta name="description" content="A simple live temperature and voltage dashboard for your SmartMonitor ESP32.">
+    <title>Smart Monitor — Sensor dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Smart Monitor home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M16 3.5v13m0 0a5 5 0 1 0 5 5m-5-5a5 5 0 0 1-5-5V7.5a5 5 0 0 1 10 0v3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="23.5" cy="8.5" r="2" fill="currentColor"/>
+            </svg>
+          </span>
+          <span>smart<span class="brand-light">monitor</span></span>
+        </a>
+        <span class="topbar-caption"><span class="live-dot"></span> SENSOR DASHBOARD</span>
+      </header>
+
+      <main>
+        <section class="intro" aria-labelledby="page-title">
+          <p class="eyebrow">YOUR DEVICE, AT A GLANCE</p>
+          <h1 id="page-title">Everything’s looking <span>good.</span></h1>
+          <p class="intro-copy">A clear view of your environment and power, all in one place.</p>
+        </section>
+
+        <section class="mode-panel panel" aria-labelledby="mode-title">
+          <div class="mode-copy">
+            <span class="mode-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M8 7.5h8m-8 9h8M5.5 12h13M12 3.5v17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/></svg>
+            </span>
+            <div>
+              <h2 id="mode-title">Monitoring mode</h2>
+              <p>Choose how you’d like to view your readings.</p>
+            </div>
+          </div>
+          <div class="mode-switch" role="group" aria-label="Monitoring mode">
+            <button class="mode-option is-selected" id="demo-mode-button" type="button" aria-pressed="true">Demo mode</button>
+            <button class="mode-option" id="bluetooth-mode-button" type="button" aria-pressed="false">Real Bluetooth</button>
+          </div>
+        </section>
+
+        <section class="readings" aria-label="Live sensor readings">
+          <article class="reading-card temperature-card">
+            <div class="card-heading">
+              <span class="metric-icon temperature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M14 14.76V5a3 3 0 0 0-6 0v9.76a5 5 0 1 0 6 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 12v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </span>
+              <span class="metric-label">TEMPERATURE</span>
+              <span class="metric-indicator" id="temperature-indicator" aria-hidden="true"></span>
+            </div>
+            <div class="reading-value" id="temperature-value" aria-live="polite">--<span>°C</span></div>
+            <p class="reading-note" id="temperature-note">Waiting for readings</p>
+            <div class="card-bottom"><span>DS18B20 SENSOR</span><span id="temperature-updated">—</span></div>
+          </article>
+
+          <article class="reading-card voltage-card">
+            <div class="card-heading">
+              <span class="metric-icon voltage-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="m13.2 2.8-8 11h6l-.6 7.4 8.2-11h-6.1l.5-7.4Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="metric-label">VOLTAGE</span>
+              <span class="metric-indicator" id="voltage-indicator" aria-hidden="true"></span>
+            </div>
+            <div class="reading-value" id="voltage-value" aria-live="polite">--<span>V</span></div>
+            <p class="reading-note" id="voltage-note">Waiting for readings</p>
+            <div class="card-bottom"><span>VOLTAGE INPUT</span><span id="voltage-updated">—</span></div>
+          </article>
+        </section>
+
+        <section class="connection-panel panel" aria-labelledby="connection-title">
+          <div class="connection-header">
+            <div class="connection-copy">
+              <span class="bluetooth-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10-5 4V3l5 4L7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <div>
+                <h2 id="connection-title">Bluetooth connection</h2>
+                <p id="connection-description">Your dashboard is running with sample readings.</p>
+              </div>
+            </div>
+            <div class="connection-state" id="connection-state">
+              <span class="state-dot"></span><span id="connection-state-text">Demo mode</span>
+            </div>
+          </div>
+          <div class="connection-actions">
+            <button class="primary-button" id="scan-button" type="button" hidden>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10-5 4V3l5 4L7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Scan Bluetooth device
+            </button>
+            <button class="secondary-button" id="disconnect-button" type="button" hidden>Disconnect</button>
+            <p class="connection-hint" id="connection-hint">Switch to Real Bluetooth to connect your ESP32.</p>
+          </div>
+          <p class="connection-error" id="connection-error" role="alert" hidden></p>
+        </section>
+
+        <footer class="footer">
+          <span><span class="footer-mark" aria-hidden="true">✳</span> Keep an eye on what matters.</span>
+          <span>SMART MONITOR <span class="footer-separator">·</span> ESP32 READY</span>
+        </footer>
+      </main>
+    </div>
+    <noscript><p class="noscript">JavaScript is required to show live sensor readings.</p></noscript>
+  </body>
+</html>
