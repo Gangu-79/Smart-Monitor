@@ -226,6 +226,24 @@ function decodeTelemetry(event) {
     throw new Error("The device sent an empty telemetry packet.");
   }
   const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  if (bytes.length === 5 && bytes[0] !== 0x7b) {
+    const packet = new DataView(value.buffer, value.byteOffset, value.byteLength);
+    const temperatureRaw = packet.getInt16(0, true);
+    const voltageRaw = packet.getUint16(2, true);
+    const status = packet.getUint8(4);
+    if (status & ~0x03) {
+      throw new Error("The ESP32 sent telemetry with unknown sensor status flags.");
+    }
+
+    updateReadings({
+      temperatureC: temperatureRaw === -32768 ? null : temperatureRaw / 100,
+      voltageV: voltageRaw === 65535 ? null : voltageRaw / 1000,
+      temperatureError: status & 0x01 ? "DS18B20 unavailable" : null,
+      voltageError: status & 0x02 ? "Voltage input out of range" : null
+    });
+    return;
+  }
+
   const json = new TextDecoder().decode(bytes);
   updateReadings(JSON.parse(json));
 }

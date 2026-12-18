@@ -25,14 +25,30 @@ Web Bluetooth requires a secure context. `http://localhost` is considered secure
 
 You can also use another static server, provided it serves the project files and the page is opened at `localhost`.
 
-## Real Bluetooth mode
+## Real Bluetooth mode (MicroPython)
 
-1. Install the Arduino IDE and an ESP32 board package.
-2. Install the **OneWire** and **DallasTemperature** libraries from the Arduino Library Manager. The BLE library is provided by the ESP32 Arduino core.
-3. Wire the sensors as described below, then open `firmware/SmartMonitor/SmartMonitor.ino`.
-4. Select your ESP32 board and port, then upload the sketch.
-5. Keep the ESP32 powered and nearby. In Chrome, choose **Real Bluetooth** → **Scan Bluetooth device**. The browser's device picker lists nearby devices advertising the Smart Monitor service UUID; select **SmartMonitor** and accept the permission prompt.
+The ESP32 firmware is Python (`firmware/SmartMonitor/main.py`); no Arduino or C++ sketch is used.
+
+1. Install a current MicroPython firmware image for your ESP32 and connect its USB serial port. Follow the [MicroPython ESP32 setup guide](https://docs.micropython.org/en/latest/esp32/tutorial/intro.html).
+2. Install `mpremote` on your computer: `py -m pip install mpremote`.
+3. Install the MicroPython OneWire and DS18x20 drivers on the board:
+
+   ```powershell
+   mpremote mip install github:micropython/micropython-lib/micropython/drivers/bus/onewire/onewire.py
+   mpremote mip install github:micropython/micropython-lib/micropython/drivers/sensor/ds18x20/ds18x20.py
+   ```
+
+4. Copy the firmware to the board and reset it:
+
+   ```powershell
+   mpremote fs cp firmware/SmartMonitor/main.py :main.py
+   mpremote reset
+   ```
+
+5. Wire the sensors as described below. Keep the ESP32 powered and nearby. In Chrome, choose **Real Bluetooth** → **Scan Bluetooth device**. Select **SmartMonitor** in the device picker and allow the Bluetooth connection.
 6. To end the session, select **Disconnect**.
+
+The installed `onewire` module uses the `_onewire` support module provided by compatible ESP32 MicroPython builds. If it cannot be imported, use an ESP32 MicroPython build that includes `_onewire`. The firmware prints sensor and BLE errors to its serial REPL and sends sensor-error flags to the dashboard.
 
 Supported browsers must implement Web Bluetooth: current Chrome on Android and desktop Chrome are typical choices. Web Bluetooth is not available in every browser or on every platform, and requires localhost or HTTPS. The device picker is provided by the browser; this page does not perform background or unrestricted Bluetooth scans.
 
@@ -45,7 +61,15 @@ The firmware and website share these UUIDs:
 | Primary service | `7c4a1000-8d3f-4b9a-a8e2-5c7f2b1d0001` |
 | Telemetry characteristic | `7c4a1001-8d3f-4b9a-a8e2-5c7f2b1d0001` |
 
-The characteristic supports **Read** and **Notify**. Each notification is UTF-8 JSON, for example:
+The characteristic supports **Read** and **Notify**. The MicroPython firmware sends a compact five-byte packet, which fits within the default BLE notification size:
+
+| Bytes | Meaning |
+| --- | --- |
+| 0–1 | Signed little-endian temperature in hundredths of °C; `-32768` means unavailable |
+| 2–3 | Unsigned little-endian voltage in millivolts; `65535` means unavailable |
+| 4 | Status bits: bit 0 is DS18B20 error; bit 1 is voltage input error |
+
+Notifications are sent about once per second. The dashboard also accepts JSON telemetry from older firmware:
 
 ```json
 {
@@ -56,7 +80,7 @@ The characteristic supports **Read** and **Notify**. Each notification is UTF-8 
 }
 ```
 
-Unavailable values are `null` and have a corresponding non-empty error string. Notifications are sent once per second. The device advertises as `SmartMonitor`.
+Unavailable values in the JSON format are `null` and have a corresponding non-empty error string. The device advertises as `SmartMonitor`.
 
 ## Sensor wiring and voltage safety
 
@@ -68,7 +92,7 @@ Unavailable values are `null` and have a corresponding non-empty error string. N
 
 ### Voltage measurement
 
-The example firmware uses a resistor divider and the classic ESP32's ADC1 GPIO 34:
+The example MicroPython firmware uses a resistor divider and the classic ESP32's ADC1 GPIO 34:
 
 - Measured positive input → **100 kΩ** resistor → GPIO 34.
 - GPIO 34 → **15 kΩ** resistor → common ground.
@@ -90,4 +114,4 @@ For deployment, serve the site over **HTTPS**. Browsers block Web Bluetooth on o
 - `index.html` — dashboard layout and accessible controls.
 - `styles.css` — responsive visual design.
 - `app.js` — demo readings, mode switching, Web Bluetooth, and telemetry handling.
-- `firmware/SmartMonitor/SmartMonitor.ino` — matching ESP32 Arduino firmware.
+- `firmware/SmartMonitor/main.py` — matching ESP32 MicroPython firmware.
